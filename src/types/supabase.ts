@@ -103,6 +103,7 @@ export interface Database {
           slug: string
           qr_code_url: string | null
           is_active: boolean
+          provider_id: string | null
           created_by: string | null
           created_at: string
           updated_at: string
@@ -130,6 +131,7 @@ export interface Database {
           slug: string
           qr_code_url?: string | null
           is_active?: boolean
+          provider_id?: string | null
           created_by?: string | null
           created_at?: string
           updated_at?: string
@@ -157,6 +159,7 @@ export interface Database {
           slug?: string
           qr_code_url?: string | null
           is_active?: boolean
+          provider_id?: string | null
           created_by?: string | null
           created_at?: string
           updated_at?: string
@@ -167,6 +170,7 @@ export interface Database {
           id: string
           payment_link_id: string | null
           customer_id: string | null
+          provider_id: string | null
           reference: string
           amount: number
           currency: string
@@ -184,6 +188,7 @@ export interface Database {
           id?: string
           payment_link_id?: string | null
           customer_id?: string | null
+          provider_id?: string | null
           reference: string
           amount: number
           currency?: string
@@ -201,6 +206,7 @@ export interface Database {
           id?: string
           payment_link_id?: string | null
           customer_id?: string | null
+          provider_id?: string | null
           reference?: string
           amount?: number
           currency?: string
@@ -219,6 +225,7 @@ export interface Database {
         Row: {
           id: string
           payment_id: string | null
+          provider_id: string | null
           reference: string
           amount: number
           currency: string
@@ -234,6 +241,7 @@ export interface Database {
         Insert: {
           id?: string
           payment_id?: string | null
+          provider_id?: string | null
           reference: string
           amount: number
           currency?: string
@@ -249,6 +257,7 @@ export interface Database {
         Update: {
           id?: string
           payment_id?: string | null
+          provider_id?: string | null
           reference?: string
           amount?: number
           currency?: string
@@ -475,6 +484,68 @@ export interface Database {
           key?: string
           value?: Json
           description?: string | null
+          updated_at?: string
+        }
+      }
+      payment_providers: {
+        Row: {
+          id: string
+          name: string
+          slug: string
+          provider_type: 'paystack' | 'payhero' | 'mpesa' | 'flutterwave' | 'interswitch'
+          logo_url: string | null
+          api_public_key: string | null
+          api_secret_key: string | null
+          api_environment: 'test' | 'live'
+          webhook_secret: string | null
+          merchant_id: string | null
+          is_active: boolean
+          is_default: boolean
+          balance: number
+          currency: string
+          last_balance_check: string | null
+          config: Json
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          slug: string
+          provider_type: 'paystack' | 'payhero' | 'mpesa' | 'flutterwave' | 'interswitch'
+          logo_url?: string | null
+          api_public_key?: string | null
+          api_secret_key?: string | null
+          api_environment?: 'test' | 'live'
+          webhook_secret?: string | null
+          merchant_id?: string | null
+          is_active?: boolean
+          is_default?: boolean
+          balance?: number
+          currency?: string
+          last_balance_check?: string | null
+          config?: Json
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          slug?: string
+          provider_type?: 'paystack' | 'payhero' | 'mpesa' | 'flutterwave' | 'interswitch'
+          logo_url?: string | null
+          api_public_key?: string | null
+          api_secret_key?: string | null
+          api_environment?: 'test' | 'live'
+          webhook_secret?: string | null
+          merchant_id?: string | null
+          is_active?: boolean
+          is_default?: boolean
+          balance?: number
+          currency?: string
+          last_balance_check?: string | null
+          config?: Json
+          created_at?: string
           updated_at?: string
         }
       }

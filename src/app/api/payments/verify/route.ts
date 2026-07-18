@@ -1,145 +1,63 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@/lib/supabase/client';
-
-// @ts-ignore - Paystack types not available
-const paystack = require('paystack');
-
-const paystackSecretKey = process.env.PAYSTACK_SECRET_KEY;
+import { getProviderById, getDefaultProvider } from '@/lib/payments';
+import { checkPaystackStatus } from '@/lib/payments/paystack';
+import { finalizePaymentSuccess, finalizePaymentFailure } from '@/lib/payments/fulfillment';
+import type { ProviderConfig } from '@/lib/payments/types';
 
 export async function POST(request: NextRequest) {
   try {
     const { reference } = await request.json();
 
     if (!reference) {
-      return NextResponse.json(
-        { error: 'Reference is required' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Reference is required' }, { status: 400 });
     }
 
-    // Verify payment with Paystack
-    const paystackClient = paystack(paystackSecretKey);
-    const verification = await paystackClient.transaction.verify(reference);
-
-    if (!verification.status) {
-      return NextResponse.json(
-        { error: 'Payment verification failed' },
-        { status: 400 }
-      );
-    }
-
-    const paymentData = verification.data;
-
-    // Update payment in database
     const supabase = await createServerClient();
-
-    // Check if payment already exists
     const { data: existingPayment } = await supabase
       .from('payments')
       .select('*')
       .eq('reference', reference)
       .single();
 
-    if (existingPayment) {
+    if (existingPayment?.status === 'success') {
       return NextResponse.json({ success: true, payment: existingPayment });
     }
 
-    // Create or update customer
-    let customerId = null;
-    if (paymentData.customer) {
-      const { data: customer } = await supabase
-        .from('customers')
-        .upsert({
-          email: paymentData.customer.email,
-          full_name: paymentData.customer?.first_name 
-            ? `${paymentData.customer.first_name} ${paymentData.customer.last_name || ''}`
-            : null,
-          phone: paymentData.customer?.phone || null,
-          total_payments: 1,
-          total_amount: paymentData.amount / 100,
-          last_payment_date: new Date().toISOString(),
-        })
-        .select()
-        .single();
+    const provider = existingPayment?.provider_id
+      ? await getProviderById(existingPayment.provider_id)
+      : await getDefaultProvider();
 
-      customerId = customer?.id;
+    if (!provider) {
+      return NextResponse.json({ error: 'No payment provider configured' }, { status: 400 });
     }
 
-    // Create payment record
-    const { data: payment } = await supabase
-      .from('payments')
-      .insert({
-        reference,
-        amount: paymentData.amount / 100,
-        currency: paymentData.currency,
-        customer_id: customerId,
-        customer_name: paymentData.customer?.metadata?.name || null,
-        customer_email: paymentData.customer?.email || null,
-        customer_phone: paymentData.customer?.phone || null,
-        payment_method: paymentData.channel,
-        gateway_response: paymentData,
-        status: 'success',
-        paid_at: paymentData.paid_at || new Date().toISOString(),
-      })
-      .select()
-      .single();
+    // Verification against the gateway is currently wired for Paystack's redirect/popup
+    // flow. M-Pesa / Payhero push payments are confirmed via /api/payments/status polling
+    // and their respective webhook handlers instead.
+    const verification = await checkPaystackStatus(provider as unknown as ProviderConfig, reference);
 
-    // Create transaction record
-    const { data: transaction } = await supabase
-      .from('transactions')
-      .insert({
-        payment_id: payment?.id,
-        reference,
-        amount: paymentData.amount / 100,
-        currency: paymentData.currency,
-        customer_id: customerId,
-        payment_method: paymentData.channel,
-        gateway_response: paymentData,
-        status: 'success',
-      })
-      .select()
-      .single();
-
-    // Generate receipt
-    const receiptNumber = `RCT-${Date.now()}`;
-    const { data: receipt } = await supabase
-      .from('receipts')
-      .insert({
-        receipt_number: receiptNumber,
-        payment_id: payment?.id,
-        transaction_id: transaction?.id,
-        customer_name: paymentData.customer?.metadata?.name || null,
-        amount: paymentData.amount / 100,
-        currency: paymentData.currency,
-        payment_method: paymentData.channel,
-        date: new Date().toISOString(),
-        status: 'success',
-      })
-      .select()
-      .single();
-
-    // Update payment link usage count
-    if (paymentData.metadata?.payment_link_id) {
-      const { data: linkData } = await supabase
-        .from('payment_links')
-        .select('usage_count')
-        .eq('id', paymentData.metadata.payment_link_id)
-        .single();
-      
-      if (linkData) {
-        await supabase
-          .from('payment_links')
-          .update({ usage_count: (linkData.usage_count || 0) + 1 })
-          .eq('id', paymentData.metadata.payment_link_id);
+    if (verification.status !== 'success') {
+      if (verification.status === 'failed' || verification.status === 'cancelled') {
+        await finalizePaymentFailure(reference, verification.raw, verification.status);
       }
+      return NextResponse.json({ error: 'Payment verification failed', status: verification.status }, { status: 400 });
     }
 
-    return NextResponse.json({
-      success: true,
-      payment,
-      transaction,
-      receipt,
+    const paymentData = verification.raw;
+
+    const payment = await finalizePaymentSuccess({
+      reference,
+      amount: paymentData.amount / 100,
+      currency: paymentData.currency,
+      customerName: paymentData.customer?.metadata?.name || existingPayment?.customer_name || null,
+      customerEmail: paymentData.customer?.email || existingPayment?.customer_email || null,
+      customerPhone: paymentData.customer?.phone || existingPayment?.customer_phone || null,
+      paymentMethod: paymentData.channel || 'paystack',
+      gatewayResponse: paymentData,
     });
+
+    return NextResponse.json({ success: true, payment });
   } catch (error: any) {
     console.error('Payment verification error:', error);
     return NextResponse.json(

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createServerClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/service';
 import { generateReference } from '@/lib/utils';
 import { initializePayment, getDefaultProvider, getProviderById, getProviderBySlug } from '@/lib/payments';
 import type { ProviderConfig } from '@/lib/payments/types';
@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
           : `${appUrl}/api/webhooks/payhero`,
     });
 
-    const supabase = await createServerClient();
+    const supabase = createServiceClient();
     await supabase.from('payments').insert({
       reference: result.reference,
       payment_link_id: paymentLinkId || null,

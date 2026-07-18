@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createServerClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/service';
 import { finalizePaymentSuccess, finalizePaymentFailure } from '@/lib/payments/fulfillment';
 
 /**
@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Malformed callback payload' }, { status: 400 });
     }
 
-    const supabase = await createServerClient();
+    const supabase = createServiceClient();
 
     // Always log the raw event for auditing/debugging.
     await supabase.from('webhook_events').insert({

@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createServerClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/service';
+import { getProviderBySlug } from '@/lib/payments/providers';
 import crypto from 'crypto';
-
-const paystackSecretKey = process.env.PAYSTACK_SECRET_KEY;
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,9 +12,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'No signature' }, { status: 400 });
     }
 
-    // Verify webhook signature
+    // Verify webhook signature against the secret key configured in Settings,
+    // falling back to the env var only if no key has been saved there yet.
+    const provider = await getProviderBySlug('paystack');
+    const paystackSecretKey = provider?.api_secret_key || process.env.PAYSTACK_SECRET_KEY;
+
+    if (!paystackSecretKey) {
+      return NextResponse.json({ error: 'Paystack is not configured' }, { status: 500 });
+    }
+
     const hash = crypto
-      .createHmac('sha512', paystackSecretKey!)
+      .createHmac('sha512', paystackSecretKey)
       .update(body)
       .digest('hex');
 
@@ -26,7 +33,7 @@ export async function POST(request: NextRequest) {
     const event = JSON.parse(body);
 
     // Log webhook event
-    const supabase = await createServerClient();
+    const supabase = createServiceClient();
     await supabase.from('webhook_events').insert({
       event_type: event.event,
       payload: event,
@@ -65,7 +72,7 @@ export async function POST(request: NextRequest) {
 }
 
 async function handleChargeSuccess(data: any) {
-  const supabase = await createServerClient();
+  const supabase = createServiceClient();
 
   // Check if payment already exists
   const { data: existingPayment } = await supabase
@@ -151,7 +158,7 @@ async function handleChargeSuccess(data: any) {
 }
 
 async function handleChargeFailed(data: any) {
-  const supabase = await createServerClient();
+  const supabase = createServiceClient();
 
   await supabase
     .from('payments')

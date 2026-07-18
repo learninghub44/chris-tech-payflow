@@ -1,6 +1,5 @@
 import { Resend } from 'resend';
-
-const resend = new Resend(process.env.RESEND_API_KEY);
+import { getEmailSettings } from './settings';
 
 export async function sendPaymentSuccessEmail(
   email: string,
@@ -9,8 +8,10 @@ export async function sendPaymentSuccessEmail(
   reference: string
 ) {
   try {
+    const settings = await getEmailSettings();
+    const resend = new Resend(settings.resendApiKey);
     await resend.emails.send({
-      from: process.env.NEXT_PUBLIC_FROM_EMAIL || 'noreply@christech.com',
+      from: settings.fromEmail,
       to: email,
       subject: 'Payment Successful - CHRIS TECH',
       html: `
@@ -42,8 +43,10 @@ export async function sendPaymentFailedEmail(
   reference: string
 ) {
   try {
+    const settings = await getEmailSettings();
+    const resend = new Resend(settings.resendApiKey);
     await resend.emails.send({
-      from: process.env.NEXT_PUBLIC_FROM_EMAIL || 'noreply@christech.com',
+      from: settings.fromEmail,
       to: email,
       subject: 'Payment Failed - CHRIS TECH',
       html: `
@@ -76,8 +79,10 @@ export async function sendReceiptEmail(
   pdfUrl: string
 ) {
   try {
+    const settings = await getEmailSettings();
+    const resend = new Resend(settings.resendApiKey);
     await resend.emails.send({
-      from: process.env.NEXT_PUBLIC_FROM_EMAIL || 'noreply@christech.com',
+      from: settings.fromEmail,
       to: email,
       subject: `Receipt ${receiptNumber} - CHRIS TECH`,
       html: `
@@ -112,8 +117,10 @@ export async function sendInvoiceEmail(
   pdfUrl: string
 ) {
   try {
+    const settings = await getEmailSettings();
+    const resend = new Resend(settings.resendApiKey);
     await resend.emails.send({
-      from: process.env.NEXT_PUBLIC_FROM_EMAIL || 'noreply@christech.com',
+      from: settings.fromEmail,
       to: email,
       subject: `Invoice ${invoiceNumber} - CHRIS TECH`,
       html: `
@@ -145,8 +152,10 @@ export async function sendPasswordResetEmail(
   resetUrl: string
 ) {
   try {
+    const settings = await getEmailSettings();
+    const resend = new Resend(settings.resendApiKey);
     await resend.emails.send({
-      from: process.env.NEXT_PUBLIC_FROM_EMAIL || 'noreply@christech.com',
+      from: settings.fromEmail,
       to: email,
       subject: 'Reset Your Password - CHRIS TECH',
       html: `
@@ -180,8 +189,10 @@ export async function sendWeeklySummaryEmail(
   endDate: string
 ) {
   try {
+    const settings = await getEmailSettings();
+    const resend = new Resend(settings.resendApiKey);
     await resend.emails.send({
-      from: process.env.NEXT_PUBLIC_FROM_EMAIL || 'noreply@christech.com',
+      from: settings.fromEmail,
       to: email,
       subject: 'Weekly Revenue Summary - CHRIS TECH',
       html: `
@@ -215,8 +226,10 @@ export async function sendMonthlySummaryEmail(
   year: string
 ) {
   try {
+    const settings = await getEmailSettings();
+    const resend = new Resend(settings.resendApiKey);
     await resend.emails.send({
-      from: process.env.NEXT_PUBLIC_FROM_EMAIL || 'noreply@christech.com',
+      from: settings.fromEmail,
       to: email,
       subject: `Monthly Revenue Summary - ${month} ${year} - CHRIS TECH`,
       html: `

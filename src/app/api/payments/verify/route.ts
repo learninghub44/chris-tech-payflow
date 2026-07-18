@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createServerClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/service';
 import { getProviderById, getDefaultProvider } from '@/lib/payments';
 import { checkPaystackStatus } from '@/lib/payments/paystack';
 import { finalizePaymentSuccess, finalizePaymentFailure } from '@/lib/payments/fulfillment';
@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Reference is required' }, { status: 400 });
     }
 
-    const supabase = await createServerClient();
+    const supabase = createServiceClient();
     const { data: existingPayment } = await supabase
       .from('payments')
       .select('*')

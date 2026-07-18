@@ -1,9 +1,9 @@
-import { createServerClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/service';
 import type { ProviderConfig, PublicProviderConfig } from './types';
 
 /** Fetch a single provider by id (server-only - includes secrets). */
 export async function getProviderById(id: string): Promise<ProviderConfig | null> {
-  const supabase = await createServerClient();
+  const supabase = createServiceClient();
   const { data, error } = await supabase.from('payment_providers').select('*').eq('id', id).single();
   if (error || !data) return null;
   return data as unknown as ProviderConfig;
@@ -11,7 +11,7 @@ export async function getProviderById(id: string): Promise<ProviderConfig | null
 
 /** Fetch a single active provider by slug or provider_type (server-only - includes secrets). */
 export async function getProviderBySlug(slug: string): Promise<ProviderConfig | null> {
-  const supabase = await createServerClient();
+  const supabase = createServiceClient();
   const { data, error } = await supabase
     .from('payment_providers')
     .select('*')
@@ -24,7 +24,7 @@ export async function getProviderBySlug(slug: string): Promise<ProviderConfig | 
 
 /** Fetch the default active provider, falling back to the first active provider. */
 export async function getDefaultProvider(): Promise<ProviderConfig | null> {
-  const supabase = await createServerClient();
+  const supabase = createServiceClient();
   const { data: defaultProvider } = await supabase
     .from('payment_providers')
     .select('*')
@@ -46,7 +46,7 @@ export async function getDefaultProvider(): Promise<ProviderConfig | null> {
 
 /** Fetch all active providers with secrets stripped, safe to send to the browser. */
 export async function getPublicActiveProviders(): Promise<PublicProviderConfig[]> {
-  const supabase = await createServerClient();
+  const supabase = createServiceClient();
   const { data, error } = await supabase
     .from('payment_providers')
     .select('*')

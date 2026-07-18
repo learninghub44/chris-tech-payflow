@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createServerClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/service';
 import { finalizePaymentSuccess, finalizePaymentFailure } from '@/lib/payments/fulfillment';
 
 /**
@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
     // integrations, and sends it flat for others.
     const data = body?.response || body;
 
-    const supabase = await createServerClient();
+    const supabase = createServiceClient();
 
     const status = (data.status || data.Status || data.transaction_status || '').toString().toUpperCase();
     const isSuccess = status === 'SUCCESS' || status === 'COMPLETED' || data.ResultCode === 0;

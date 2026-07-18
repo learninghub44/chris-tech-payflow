@@ -1,4 +1,4 @@
-import { createServerClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/service';
 
 interface FinalizeSuccessInput {
   reference: string;
@@ -17,7 +17,7 @@ interface FinalizeSuccessInput {
  * safe to call from both webhook handlers and client-side status polling.
  */
 export async function finalizePaymentSuccess(input: FinalizeSuccessInput) {
-  const supabase = await createServerClient();
+  const supabase = createServiceClient();
 
   const { data: existingPayment } = await supabase
     .from('payments')
@@ -111,7 +111,7 @@ export async function finalizePaymentSuccess(input: FinalizeSuccessInput) {
 }
 
 export async function finalizePaymentFailure(reference: string, gatewayResponse: any, status: 'failed' | 'cancelled' = 'failed') {
-  const supabase = await createServerClient();
+  const supabase = createServiceClient();
   await supabase
     .from('payments')
     .update({ status, gateway_response: gatewayResponse })

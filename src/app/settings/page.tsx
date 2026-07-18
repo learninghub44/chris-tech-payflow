@@ -49,6 +49,20 @@ export default function SettingsPage() {
   const [mpesaPasskey, setMpesaPasskey] = useState('');
   const [providersSaving, setProvidersSaving] = useState(false);
 
+  // Email / Resend (Email tab)
+  const [emailLoading, setEmailLoading] = useState(true);
+  const [emailSaving, setEmailSaving] = useState(false);
+  const [resendApiKey, setResendApiKey] = useState('');
+  const [hasResendApiKey, setHasResendApiKey] = useState(false);
+  const [fromEmail, setFromEmail] = useState('noreply@christech.com');
+  const [supportEmail, setSupportEmail] = useState('support@christech.com');
+  const [invoiceFooter, setInvoiceFooter] = useState('Thank you for your business!');
+  const [receiptFooter, setReceiptFooter] = useState('Payment processed successfully');
+  const [notifyPaymentSuccess, setNotifyPaymentSuccess] = useState(true);
+  const [notifyPaymentFailed, setNotifyPaymentFailed] = useState(true);
+  const [notifyWeeklySummary, setNotifyWeeklySummary] = useState(false);
+  const [notifyMonthlySummary, setNotifyMonthlySummary] = useState(true);
+
   useEffect(() => {
     const loadProviders = async () => {
       setProvidersLoading(true);
@@ -89,6 +103,35 @@ export default function SettingsPage() {
       }
     };
     loadProviders();
+
+    const loadEmailSettings = async () => {
+      setEmailLoading(true);
+      try {
+        const res = await fetch('/api/settings/email');
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to load email settings');
+
+        const s = data.settings || {};
+        setHasResendApiKey(!!s.hasResendApiKey);
+        setFromEmail(s.fromEmail || 'noreply@christech.com');
+        setSupportEmail(s.supportEmail || 'support@christech.com');
+        setInvoiceFooter(s.invoiceFooter || 'Thank you for your business!');
+        setReceiptFooter(s.receiptFooter || 'Payment processed successfully');
+        setNotifyPaymentSuccess(s.notifyPaymentSuccess ?? true);
+        setNotifyPaymentFailed(s.notifyPaymentFailed ?? true);
+        setNotifyWeeklySummary(s.notifyWeeklySummary ?? false);
+        setNotifyMonthlySummary(s.notifyMonthlySummary ?? true);
+      } catch (err) {
+        toast({
+          title: 'Failed to load email settings',
+          description: getErrorMessage(err),
+          variant: 'destructive',
+        });
+      } finally {
+        setEmailLoading(false);
+      }
+    };
+    loadEmailSettings();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -159,6 +202,39 @@ export default function SettingsPage() {
       toast({ title: 'Save failed', description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setProvidersSaving(false);
+    }
+  };
+
+  const handleSaveEmail = async () => {
+    setEmailSaving(true);
+    try {
+      const res = await fetch('/api/settings/email', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          resendApiKey: resendApiKey || undefined, // only send if the admin typed a new one
+          fromEmail,
+          supportEmail,
+          invoiceFooter,
+          receiptFooter,
+          notifyPaymentSuccess,
+          notifyPaymentFailed,
+          notifyWeeklySummary,
+          notifyMonthlySummary,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to save email settings');
+
+      if (resendApiKey) {
+        setHasResendApiKey(true);
+        setResendApiKey('');
+      }
+      toast({ title: 'Email settings saved' });
+    } catch (err) {
+      toast({ title: 'Save failed', description: getErrorMessage(err), variant: 'destructive' });
+    } finally {
+      setEmailSaving(false);
     }
   };
 
@@ -433,56 +509,116 @@ export default function SettingsPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="resendApiKey">Resend API Key *</Label>
-                  <Input id="resendApiKey" type="password" placeholder="re_xxxxx" />
+                  <Label htmlFor="resendApiKey">Resend API Key {hasResendApiKey ? '' : '*'}</Label>
+                  <Input
+                    id="resendApiKey"
+                    type="password"
+                    placeholder={hasResendApiKey ? 'Key saved — enter a new key to replace it' : 're_xxxxx'}
+                    value={resendApiKey}
+                    onChange={e => setResendApiKey(e.target.value)}
+                    disabled={emailLoading}
+                  />
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="fromEmail">From Email *</Label>
-                    <Input id="fromEmail" type="email" defaultValue="noreply@christech.com" />
+                    <Input
+                      id="fromEmail"
+                      type="email"
+                      value={fromEmail}
+                      onChange={e => setFromEmail(e.target.value)}
+                      disabled={emailLoading}
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="supportEmail">Support Email *</Label>
-                    <Input id="supportEmail" type="email" defaultValue="support@christech.com" />
+                    <Input
+                      id="supportEmail"
+                      type="email"
+                      value={supportEmail}
+                      onChange={e => setSupportEmail(e.target.value)}
+                      disabled={emailLoading}
+                    />
                   </div>
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="invoiceFooter">Invoice Footer</Label>
-                  <Input id="invoiceFooter" placeholder="Thank you for your business!" />
+                  <Input
+                    id="invoiceFooter"
+                    value={invoiceFooter}
+                    onChange={e => setInvoiceFooter(e.target.value)}
+                    disabled={emailLoading}
+                  />
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="receiptFooter">Receipt Footer</Label>
-                  <Input id="receiptFooter" placeholder="Payment processed successfully" />
+                  <Input
+                    id="receiptFooter"
+                    value={receiptFooter}
+                    onChange={e => setReceiptFooter(e.target.value)}
+                    disabled={emailLoading}
+                  />
                 </div>
 
                 <div className="space-y-4">
                   <h3 className="font-semibold">Notification Preferences</h3>
                   <div className="space-y-2">
                     <div className="flex items-center space-x-2">
-                      <input type="checkbox" id="notifyPaymentSuccess" defaultChecked className="rounded" />
+                      <input
+                        type="checkbox"
+                        id="notifyPaymentSuccess"
+                        checked={notifyPaymentSuccess}
+                        onChange={e => setNotifyPaymentSuccess(e.target.checked)}
+                        className="rounded"
+                      />
                       <Label htmlFor="notifyPaymentSuccess">Send payment success emails</Label>
                     </div>
                     <div className="flex items-center space-x-2">
-                      <input type="checkbox" id="notifyPaymentFailed" defaultChecked className="rounded" />
+                      <input
+                        type="checkbox"
+                        id="notifyPaymentFailed"
+                        checked={notifyPaymentFailed}
+                        onChange={e => setNotifyPaymentFailed(e.target.checked)}
+                        className="rounded"
+                      />
                       <Label htmlFor="notifyPaymentFailed">Send payment failed emails</Label>
                     </div>
                     <div className="flex items-center space-x-2">
-                      <input type="checkbox" id="notifyWeeklySummary" className="rounded" />
+                      <input
+                        type="checkbox"
+                        id="notifyWeeklySummary"
+                        checked={notifyWeeklySummary}
+                        onChange={e => setNotifyWeeklySummary(e.target.checked)}
+                        className="rounded"
+                      />
                       <Label htmlFor="notifyWeeklySummary">Send weekly revenue summary</Label>
                     </div>
                     <div className="flex items-center space-x-2">
-                      <input type="checkbox" id="notifyMonthlySummary" defaultChecked className="rounded" />
+                      <input
+                        type="checkbox"
+                        id="notifyMonthlySummary"
+                        checked={notifyMonthlySummary}
+                        onChange={e => setNotifyMonthlySummary(e.target.checked)}
+                        className="rounded"
+                      />
                       <Label htmlFor="notifyMonthlySummary">Send monthly revenue summary</Label>
                     </div>
                   </div>
-                </div>
 
-                <Button onClick={handleSave} disabled={loading}>
-                  {loading ? 'Saving...' : 'Save Changes'}
-                </Button>
+                  <Button onClick={handleSaveEmail} disabled={emailSaving || emailLoading}>
+                    {emailSaving ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Saving...
+                      </>
+                    ) : (
+                      'Save Email Settings'
+                    )}
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </TabsContent>

@@ -4,12 +4,12 @@ import { requireAdmin } from '@/lib/supabase/server';
 import { checkProviderBalance } from '@/lib/payments';
 import type { ProviderConfig } from '@/lib/payments/types';
 
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     await requireAdmin();
 
+    const { id: providerId } = await params;
     const supabase = await createServerClient();
-    const providerId = params.id;
 
     const { data: provider, error: providerError } = await supabase
       .from('payment_providers')

@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@/lib/supabase/client';
 
-export async function GET(_req: NextRequest, { params }: { params: { slug: string } }) {
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   try {
+    const { slug } = await params;
     const supabase = await createServerClient();
 
     const { data: link, error } = await supabase
@@ -10,7 +11,7 @@ export async function GET(_req: NextRequest, { params }: { params: { slug: strin
       .select(
         'id, title, description, amount, currency, allow_custom_amount, minimum_amount, maximum_amount, unlimited_usage, max_usage, usage_count, expiration_date, is_active, provider_id, slug'
       )
-      .eq('slug', params.slug)
+      .eq('slug', slug)
       .single();
 
     if (error || !link) {

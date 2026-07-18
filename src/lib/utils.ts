@@ -40,3 +40,10 @@ export function truncate(str: string, length: number): string {
   if (str.length <= length) return str;
   return str.substring(0, length) + "...";
 }
+
+/** Safely extract a human-readable message from an unknown catch value. */
+export function getErrorMessage(err: unknown, fallback = 'Something went wrong'): string {
+  if (err instanceof Error) return err.message;
+  if (typeof err === 'string') return err;
+  return fallback;
+}

@@ -3,15 +3,16 @@ import { createServerClient } from '@/lib/supabase/client';
 import { requireAdmin } from '@/lib/supabase/server';
 import { logAuditEvent } from '@/lib/security/audit';
 
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     await requireAdmin();
+    const { id } = await params;
 
     const supabase = await createServerClient();
     const { data, error } = await supabase
       .from('payment_providers')
       .select('*')
-      .eq('id', params.id)
+      .eq('id', id)
       .single();
 
     if (error || !data) {
@@ -25,9 +26,10 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   }
 }
 
-export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     await requireAdmin();
+    const { id } = await params;
 
     const body = await request.json();
     const supabase = await createServerClient();
@@ -35,7 +37,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     const { data: existing } = await supabase
       .from('payment_providers')
       .select('*')
-      .eq('id', params.id)
+      .eq('id', id)
       .single();
 
     if (!existing) {
@@ -68,13 +70,13 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     const { data, error } = await supabase
       .from('payment_providers')
       .update(update)
-      .eq('id', params.id)
+      .eq('id', id)
       .select()
       .single();
 
     if (error) throw error;
 
-    await logAuditEvent('provider.update', 'payment_providers', params.id, existing, update);
+    await logAuditEvent('provider.update', 'payment_providers', id, existing, update);
 
     return NextResponse.json({ provider: data });
   } catch (error: any) {
@@ -83,25 +85,26 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
   }
 }
 
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     await requireAdmin();
+    const { id } = await params;
 
     const supabase = await createServerClient();
     const { data: existing } = await supabase
       .from('payment_providers')
       .select('*')
-      .eq('id', params.id)
+      .eq('id', id)
       .single();
 
     if (!existing) {
       return NextResponse.json({ error: 'Provider not found' }, { status: 404 });
     }
 
-    const { error } = await supabase.from('payment_providers').delete().eq('id', params.id);
+    const { error } = await supabase.from('payment_providers').delete().eq('id', id);
     if (error) throw error;
 
-    await logAuditEvent('provider.delete', 'payment_providers', params.id, existing, null);
+    await logAuditEvent('provider.delete', 'payment_providers', id, existing, null);
 
     return NextResponse.json({ success: true });
   } catch (error: any) {

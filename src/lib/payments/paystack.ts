@@ -1,14 +1,31 @@
 import type { InitializePaymentInput, InitializePaymentResult, PaymentStatusResult, ProviderConfig } from './types';
 
-// @ts-ignore - paystack package has no bundled types
-const paystackSdk = require('paystack');
+const PAYSTACK_API_BASE = 'https://api.paystack.co';
 
-function client(provider: ProviderConfig) {
+function secretKeyFor(provider: ProviderConfig): string {
   const secretKey = provider.api_secret_key || process.env.PAYSTACK_SECRET_KEY;
   if (!secretKey) {
     throw new Error('Paystack secret key is not configured for this provider');
   }
-  return paystackSdk(secretKey);
+  return secretKey;
+}
+
+async function paystackRequest<T = any>(
+  path: string,
+  secretKey: string,
+  options: { method?: string; body?: Record<string, unknown> } = {}
+): Promise<T> {
+  const response = await fetch(`${PAYSTACK_API_BASE}${path}`, {
+    method: options.method || 'GET',
+    headers: {
+      Authorization: `Bearer ${secretKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: options.body ? JSON.stringify(options.body) : undefined,
+  });
+
+  const data = await response.json();
+  return data as T;
 }
 
 export async function initializePaystackPayment(
@@ -18,16 +35,23 @@ export async function initializePaystackPayment(
     throw new Error('Email is required to initialize a Paystack payment');
   }
 
-  const paystack = client(input.provider);
+  const secretKey = secretKeyFor(input.provider);
   const amountInSubunit = Math.round(input.amount * 100);
 
-  const initialization = await paystack.transaction.initialize({
-    amount: amountInSubunit,
-    email: input.email,
-    currency: input.currency,
-    reference: input.reference,
-    metadata: input.metadata || {},
-    callback_url: input.callbackUrl,
+  const initialization = await paystackRequest<{
+    status: boolean;
+    message?: string;
+    data: { authorization_url: string; reference: string };
+  }>('/transaction/initialize', secretKey, {
+    method: 'POST',
+    body: {
+      amount: amountInSubunit,
+      email: input.email,
+      currency: input.currency,
+      reference: input.reference,
+      metadata: input.metadata || {},
+      callback_url: input.callbackUrl,
+    },
   });
 
   if (!initialization.status) {
@@ -45,8 +69,11 @@ export async function checkPaystackStatus(
   provider: ProviderConfig,
   reference: string
 ): Promise<PaymentStatusResult> {
-  const paystack = client(provider);
-  const result = await paystack.transaction.verify(reference);
+  const secretKey = secretKeyFor(provider);
+  const result = await paystackRequest<{
+    status: boolean;
+    data?: { status?: string };
+  }>(`/transaction/verify/${encodeURIComponent(reference)}`, secretKey);
 
   if (!result.status) {
     return { status: 'failed', raw: result };
@@ -61,12 +88,15 @@ export async function checkPaystackStatus(
 
 export async function checkPaystackBalance(provider: ProviderConfig): Promise<number> {
   try {
-    const paystack = client(provider);
-    const response = await paystack.balance.get();
+    const secretKey = secretKeyFor(provider);
+    const response = await paystackRequest<{
+      status: boolean;
+      data?: Array<{ currency: string; balance: number }>;
+    }>('/balance', secretKey);
 
     if (response.status && response.data) {
-      const match = response.data.find((b: any) => b.currency === provider.currency);
-      return match ? parseFloat(match.balance) / 100 : 0;
+      const match = response.data.find((b) => b.currency === provider.currency);
+      return match ? match.balance / 100 : 0;
     }
 
     return 0;

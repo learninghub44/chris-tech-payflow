@@ -37,7 +37,6 @@
     "jspdf-autotable": "^5.0.8",
     "lucide-react": "^1.25.0",
     "next": "16.2.10",
-    "paystack": "^2.0.1",
     "qrcode": "^1.5.4",
     "react": "19.2.4",
     "react-dom": "19.2.4",

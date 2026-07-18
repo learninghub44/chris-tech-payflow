@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createServerClient } from '@/lib/supabase/client';
+import { createServerClient } from '@/lib/supabase/server';
 import { generateReference } from '@/lib/utils';
 import { initializePayment, getDefaultProvider, getProviderById, getProviderBySlug } from '@/lib/payments';
 import type { ProviderConfig } from '@/lib/payments/types';

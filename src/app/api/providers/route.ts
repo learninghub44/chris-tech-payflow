@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createServerClient } from '@/lib/supabase/client';
+import { createServerClient } from '@/lib/supabase/server';
 import { requireAdmin } from '@/lib/supabase/server';
 import { logAuditEvent } from '@/lib/security/audit';
 

@@ -1,4 +1,4 @@
-import { createServerClient } from '@/lib/supabase/client';
+import { createServerClient } from '@/lib/supabase/server';
 import type { ProviderConfig, PublicProviderConfig } from './types';
 
 /** Fetch a single provider by id (server-only - includes secrets). */
